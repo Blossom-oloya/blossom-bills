@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blossom - Bill and renewal tracker</title>
+<style>
+  :root {
+    --bg: #fdf7f9;
+    --card: #ffffff;
+    --ink: #2c2430;
+    --muted: #7a6e7f;
+    --line: #ecdde4;
+    --accent: #c2407a;
+    --accent-dark: #9c2d60;
+    --red: #c62828;
+    --red-soft: #fdecec;
+    --red-soft-line: #f2b8b8;
+    --deep: #8e1b1b;
+    --deep-soft: #f9dcdc;
+    --ok-soft: #eaf6ef;
+    --ok-ink: #1f6b45;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+    padding: 24px 16px 48px;
+  }
+  .app { max-width: 640px; margin: 0 auto; }
+
+  header { margin-bottom: 18px; }
+  h1 {
+    margin: 0;
+    font-size: 1.9rem;
+    letter-spacing: -0.02em;
+    color: var(--accent-dark);
+  }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 1px 2px rgba(60, 20, 40, 0.05);
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .name-field { flex: 2 1 220px; }
+  .date-field { flex: 1 1 150px; }
+  label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  input {
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #d9c7d0;
+    border-radius: 9px;
+    padding: 10px 12px;
+    width: 100%;
+    min-height: 42px;
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(194, 64, 122, 0.18);
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    border-radius: 9px;
+    min-height: 42px;
+  }
+  #add-btn {
+    padding: 0 22px;
+    background: var(--accent);
+    color: #fff;
+    flex: 0 0 auto;
+  }
+  #add-btn:hover { background: var(--accent-dark); }
+  #add-btn:focus-visible { outline: 3px solid rgba(194, 64, 122, 0.4); outline-offset: 2px; }
+
+  .error {
+    margin: 10px 2px 0;
+    color: var(--red);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .list-section { margin-top: 24px; }
+  .list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  h2 { margin: 0; font-size: 1.1rem; }
+  .count { color: var(--muted); font-size: 0.85rem; }
+
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 6px solid #62a985;
+    border-radius: 12px;
+    padding: 12px 12px 12px 14px;
+  }
+  .row-main { flex: 1 1 auto; min-width: 0; }
+  .row-name {
+    font-weight: 600;
+    font-size: 1.02rem;
+    overflow-wrap: anywhere;
+  }
+  .row-date { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .badge {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--ok-soft);
+    color: var(--ok-ink);
+    flex: 0 0 auto;
+  }
+  .delete-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid transparent;
+    padding: 0 10px;
+    font-size: 0.85rem;
+    min-height: 36px;
+    flex: 0 0 auto;
+  }
+  .delete-btn:hover { color: var(--deep); border-color: var(--red-soft-line); background: var(--red-soft); }
+  .delete-btn:focus-visible { outline: 3px solid rgba(194, 64, 122, 0.4); outline-offset: 2px; }
+
+  /* 3 days or fewer remaining: red highlight */
+  .row.soon {
+    background: var(--red-soft);
+    border-color: var(--red-soft-line);
+    border-left-color: var(--red);
+  }
+  .row.soon .badge { background: var(--red); color: #fff; }
+  .row.soon .row-date { color: #7a4a4a; }
+
+  /* Overdue: stronger highlight so it stands out */
+  .row.overdue {
+    background: var(--deep-soft);
+    border-color: #e3a3a3;
+    border-left-color: var(--deep);
+    box-shadow: 0 0 0 1px rgba(142, 27, 27, 0.12);
+  }
+  .row.overdue .row-name { color: var(--deep); }
+  .row.overdue .badge {
+    background: var(--deep);
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: 0.76rem;
+  }
+  .row.overdue .row-date { color: #8a5454; }
+
+  .empty {
+    margin: 0;
+    padding: 26px 16px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+  }
+
+  @media (max-width: 460px) {
+    .row { flex-wrap: wrap; }
+    .row-main { flex-basis: 100%; }
+    .badge { order: 2; }
+    .delete-btn { order: 1; margin-left: auto; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Blossom</h1>
+    <p class="sub">Bill and renewal tracker</p>
+  </header>
+
+  <form id="add-form" novalidate>
+    <div class="field name-field">
+      <label for="item-name">Bill or subscription</label>
+      <input id="item-name" type="text" maxlength="80" placeholder="e.g. Netflix, Electricity" autocomplete="off">
+    </div>
+    <div class="field date-field">
+      <label for="item-date">Due date</label>
+      <input id="item-date" type="date">
+    </div>
+    <button type="submit" id="add-btn">Add</button>
+  </form>
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <section class="list-section" aria-labelledby="list-title">
+    <div class="list-head">
+      <h2 id="list-title">Saved items</h2>
+      <span id="count" class="count"></span>
+    </div>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty">No items yet. Add your first bill above.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'blossom-bills-v1';
+  var DAY_MS = 86400000;
+
+  var form = document.getElementById('add-form');
+  var nameInput = document.getElementById('item-name');
+  var dateInput = document.getElementById('item-date');
+  var errorEl = document.getElementById('error');
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('empty');
+  var countEl = document.getElementById('count');
+
+  var items = loadItems();
+
+  function loadItems() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (it) {
+        return it &&
+          typeof it.id === 'string' &&
+          typeof it.name === 'string' &&
+          it.name.trim() !== '' &&
+          typeof it.date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(it.date);
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveItems() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (e) {
+      showError('Your browser could not save the list. Changes may be lost on reload.');
+    }
+  }
+
+  // Dates are compared as calendar days, so time of day and time zones do not matter.
+  function dateToUTC(dateStr) {
+    var p = dateStr.split('-');
+    return Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+
+  function todayUTC() {
+    var now = new Date();
+    return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function daysLeft(dateStr) {
+    return Math.round((dateToUTC(dateStr) - todayUTC()) / DAY_MS);
+  }
+
+  function formatDate(dateStr) {
+    var p = dateStr.split('-');
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+    try {
+      return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  function daysLabel(n) {
+    if (n === 0) return 'due today';
+    if (n > 0) return 'due in ' + n + (n === 1 ? ' day' : ' days');
+    var m = -n;
+    return 'overdue by ' + m + (m === 1 ? ' day' : ' days');
+  }
+
+  function statusFor(n) {
+    if (n < 0) return 'overdue';
+    if (n <= 3) return 'soon';
+    return 'ok';
+  }
+
+  function showError(message) {
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  }
+
+  function clearError() {
+    errorEl.textContent = '';
+    errorEl.hidden = true;
+  }
+
+  function makeId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function render() {
+    var sorted = items.slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    listEl.textContent = '';
+
+    sorted.forEach(function (item) {
+      var left = daysLeft(item.date);
+      var row = document.createElement('li');
+      row.className = 'row ' + statusFor(left);
+
+      var main = document.createElement('div');
+      main.className = 'row-main';
+
+      var name = document.createElement('div');
+      name.className = 'row-name';
+      name.textContent = item.name;
+
+      var date = document.createElement('div');
+      date.className = 'row-date';
+      date.textContent = 'Due ' + formatDate(item.date);
+
+      main.appendChild(name);
+      main.appendChild(date);
+
+      var badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = daysLabel(left);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'delete-btn';
+      del.textContent = 'Delete';
+      del.setAttribute('data-id', item.id);
+      del.setAttribute('aria-label', 'Delete ' + item.name);
+
+      row.appendChild(main);
+      row.appendChild(badge);
+      row.appendChild(del);
+      listEl.appendChild(row);
+    });
+
+    var n = items.length;
+    emptyEl.hidden = n !== 0;
+    countEl.textContent = n === 1 ? '1 item' : n + ' items';
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    clearError();
+
+    var name = nameInput.value.replace(/\s+/g, ' ').trim();
+    var date = dateInput.value;
+
+    if (!name) {
+      showError('Enter a bill or subscription name.');
+      nameInput.focus();
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      showError('Pick a due date.');
+      dateInput.focus();
+      return;
+    }
+    if (isNaN(dateToUTC(date))) {
+      showError('Pick a valid due date.');
+      dateInput.focus();
+      return;
+    }
+
+    items.push({ id: makeId(), name: name, date: date });
+    saveItems();
+    render();
+
+    form.reset();
+    nameInput.focus();
+  });
+
+  listEl.addEventListener('click', function (event) {
+    var btn = event.target.closest('.delete-btn');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id');
+    items = items.filter(function (it) { return it.id !== id; });
+    saveItems();
+    render();
+  });
+
+  // Keep the day counts correct if the page stays open past midnight.
+  setInterval(render, 60000);
+
+  render();
+})();
+</script>
+</body>
+</html>
